@@ -129,9 +129,14 @@ const AdminPanel = () => {
   const [search, setSearch] = useState('');
   const [filterFaculty, setFilterFaculty] = useState('');
 
-  const load = () => {
-    const data = JSON.parse(localStorage.getItem('registrations') || '[]');
-    setRegistrations(data.slice().reverse());
+  const load = async () => {
+    try {
+      const res = await fetch('/api/registrations');
+      const data = await res.json();
+      setRegistrations(data);
+    } catch {
+      setRegistrations([]);
+    }
   };
 
   useEffect(() => { if (authed) load(); }, [authed]);
@@ -141,19 +146,17 @@ const AdminPanel = () => {
     setAuthed(false);
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (!confirm('Бул арызды өчүрөсүзбү?')) return;
-    const updated = JSON.parse(localStorage.getItem('registrations') || '[]').filter(r => r.id !== id);
-    localStorage.setItem('registrations', JSON.stringify(updated));
+    await fetch(`/api/registrations/${id}`, { method: 'DELETE' });
     load();
   };
 
   // Export to CSV
   const handleExport = () => {
-    const all = JSON.parse(localStorage.getItem('registrations') || '[]');
-    if (!all.length) return alert('Арыз жок');
+    if (!registrations.length) return alert('Арыз жок');
     const headers = ['№', 'Фамилия', 'Аты', 'Атасынын аты', 'Факультет', 'Адистиги', 'Телефон', 'Жынысы', 'Туулган жери', 'Жөнөтүлгөн'];
-    const rows = all.map((r, i) => [
+    const rows = registrations.map((r, i) => [
       i + 1,
       r.lastName, r.firstName, r.middleName,
       getFacultyLabel(r.faculty), `${getProfileLabel(r.faculty, r.specialty)}${r.subject ? ' / ' + getSubjectLabel(r.faculty, r.specialty, r.subject) : ''}`,

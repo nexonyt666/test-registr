@@ -62,19 +62,26 @@ const AdmissionForm = () => {
   };
 
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // localStorage га сакта
-    const existing = JSON.parse(localStorage.getItem('registrations') || '[]');
-    const newEntry = {
-      id: Date.now().toString(),
-      submittedAt: new Date().toISOString(),
-      ...formData,
-    };
-    existing.push(newEntry);
-    localStorage.setItem('registrations', JSON.stringify(existing));
-    setSubmitted(true);
+    setSubmitting(true);
+    setSubmitError('');
+    try {
+      const res = await fetch('/api/registrations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+      if (!res.ok) throw new Error('Server error');
+      setSubmitted(true);
+    } catch {
+      setSubmitError('Арыз жөнөтүлгөн жок. Кайра аракет кылыңыз.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   // Тандалган факультеттин профильдери
@@ -407,15 +414,21 @@ const AdmissionForm = () => {
                     ЖОЖго кабыл алуунун эрежеси, билим берүү укугуна күбөлөндүрүүчү лицензия менен тааныштым. С правилами приема в ВУЗ, лицензией на право образовательной деятельности ознакомлен(а).
                   </p>
                 </div>
-                <motion.button
-                  whileHover={{ scale: 1.05, boxShadow: '0 20px 40px -5px var(--theme-primary-500)' }}
-                  whileTap={{ scale: 0.95 }}
-                  type="submit"
-                  className="w-full md:w-auto px-12 py-5 bg-primary-500 text-white rounded-[1.5rem] font-display font-black text-lg flex items-center justify-center gap-4 group uppercase tracking-widest shadow-xl shadow-primary-500/30 cursor-pointer"
-                >
-                  <Send size={24} className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
-                  Жөнөтүү
-                </motion.button>
+                <div className="flex flex-col items-center gap-3">
+                  {submitError && (
+                    <p className="text-red-400 text-sm font-semibold text-center">{submitError}</p>
+                  )}
+                  <motion.button
+                    whileHover={{ scale: submitting ? 1 : 1.05, boxShadow: submitting ? 'none' : '0 20px 40px -5px var(--theme-primary-500)' }}
+                    whileTap={{ scale: submitting ? 1 : 0.95 }}
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full md:w-auto px-12 py-5 bg-primary-500 text-white rounded-[1.5rem] font-display font-black text-lg flex items-center justify-center gap-4 group uppercase tracking-widest shadow-xl shadow-primary-500/30 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
+                    <Send size={24} className={submitting ? 'animate-pulse' : 'group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform'} />
+                    {submitting ? 'Жөнөтүлүүдө...' : 'Жөнөтүү'}
+                  </motion.button>
+                </div>
               </div>
             </div>
 
