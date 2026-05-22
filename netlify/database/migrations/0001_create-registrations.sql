@@ -1,0 +1,5 @@
+CREATE TABLE registrations (
+  id SERIAL PRIMARY KEY,
+  submitted_at TIMESTAMP DEFAULT NOW() NOT NULL,
+  data JSONB NOT NULL
+);
